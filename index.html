@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <title>Rüya Yorumlama</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Arka plan -->
+  <div id="background"></div>
+
+  <div class="container">
+    <h2>Rüya Yorumlama</h2>
+
+    <!-- Rüya girdi kutusu -->
+    <div class="input-box">
+      <textarea id="userInput" placeholder="Rüyanı buraya yaz..."></textarea>
+      <button onclick="askAI()">Gönder</button>
+      <button class="new-dream" onclick="newDream()">Yeni Rüya Gir</button>
+    </div>
+
+    <!-- Çıktı kutusu -->
+    <div class="output-box" id="response">Rüya sonucunu burada göreceksin.</div>
+  </div>
+  
+ <!-- Paylaşım butonları -->
+<div class="share-buttons">
+  <button class="whatsapp" onclick="shareWhatsApp()" title="WhatsApp ile Paylaş">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp" />
+  </button>
+  <!-- Kopyala -->
+<button class="copy" onclick="copyResult()" title="Rüya sonucunu kopyala">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="black">
+    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 18H8V7h11v16z"/>
+  </svg>
+</button>
+
+</div>
+
+
+
+  <script>
+async function askAI() {
+  const input = document.getElementById("userInput").value;
+  if(!input.trim()) return;
+
+  const responseDiv = document.getElementById("response");
+  // Yüklenme animasyonu eklenmiş mesaj
+  responseDiv.innerHTML = 'Rüya analizi yapılıyor, lütfen bekleyin... <span class="loader"></span>';
+
+  try {
+    const res = await fetch("http://localhost:3000/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ input })
+    });
+
+    if (!res.ok) throw new Error("HTTP Hatası: " + res.status);
+    const data = await res.json();
+
+    // Gelen metni paragraflara ayır ve * veya ** işaretlerini temizle
+    let paragraphs = data.answer.split("\n").filter(p => p.trim() !== "");
+    let formatted = paragraphs.map(p => {
+      // Başındaki veya içindeki * ve ** işaretlerini temizle
+      let normalText = p.replace(/\*\*/g, "").replace(/\*/g, "");
+      return "<p>" + normalText + "</p>";
+    }).join("");
+
+    responseDiv.innerHTML = formatted;
+
+  } catch (err) {
+    console.error("Hata:", err);
+    responseDiv.innerText = "Bir hata oluştu: " + err.message;
+  }
+
+  responseDiv.scrollIntoView({ behavior: 'smooth' });
+}
+
+function newDream() {
+  document.getElementById("userInput").value = "";
+  document.getElementById("response").innerText = "";
+  document.getElementById("userInput").focus();
+}
+
+// Homojen yıldız dağılımı
+const bg = document.getElementById('background');
+const starsPerRow = 15;
+const starsPerCol = 10;
+const spacingX = 100 / starsPerRow;
+const spacingY = 100 / starsPerCol;
+
+for(let row=0; row<starsPerCol; row++){
+  for(let col=0; col<starsPerRow; col++){
+    const star = document.createElement('div');
+    star.className = 'star';
+    star.innerText = '★';
+    const jitterX = Math.random() * spacingX * 0.8;
+    const jitterY = Math.random() * spacingY * 0.8;
+    star.style.left = col * spacingX + jitterX + 'vw';
+    star.style.top = row * spacingY + jitterY + 'vh';
+    star.style.fontSize = Math.random()*12 + 8 + 'px';
+    bg.appendChild(star);
+  }
+}
+
+function shareWhatsApp() {
+  const text = encodeURIComponent(document.getElementById("response").innerText);
+  window.open(`https://wa.me/?text=${text}`, '_blank');
+}
+
+function copyResult() {
+  const text = document.getElementById("response").innerText;
+  navigator.clipboard.writeText(text).then(() => {
+    alert("Rüya sonucu kopyalandı!");
+  });
+}
+</script>
+
+
+
+
+</body>
+</html>
